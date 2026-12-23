@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ela Buse'nin Oyun Dünyası</title>
+    <link id="favicon-link" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
+    <link id="apple-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            touch-action: manipulation;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 20%, #fbc2eb 40%, #a6c1ee 65%, #84fab0 85%, #fff6b7 100%);
+            background-size: 200% 200%;
+            animation: rainbowBg 16s ease infinite;
+        }
+        @keyframes rainbowBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100dvh;
+            position: relative;
+            flex-direction: column;
+        }
+        .screen.active {
+            display: flex;
+        }
+        .bubbly-btn {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.12), 0 10px 20px rgba(0,0,0,0.12);
+        }
+        .bubbly-btn:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.12);
+        }
+        /* Baloncuk animasyonu */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.9); opacity: 0.95; }
+            50% { transform: translateX(14px) translateY(-55vh) scale(1); }
+            100% { transform: translateX(-10px) translateY(-115vh) scale(1.05); opacity: 0.9; }
+        }
+        .bubble-item {
+            position: absolute;
+            bottom: -100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,192,203,0.45) 55%, rgba(173,216,230,0.5) 100%);
+            border: 3px solid rgba(255,255,255,0.8);
+            box-shadow: inset 0 0 18px rgba(255,255,255,0.7), 0 8px 20px rgba(0,0,0,0.1);
+            animation: floatUp linear forwards;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        @keyframes popPhoto {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+            45% { transform: translate(-50%, -70%) scale(1.15); opacity: 1; }
+            100% { transform: translate(-50%, -120%) scale(0.95); opacity: 0; }
+        }
+        .pop-photo {
+            position: absolute;
+            animation: popPhoto 1.1s ease-out forwards;
+            pointer-events: none;
+            z-index: 30;
+        }
+        /* Hafıza kartı */
+        .memory-card {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .memory-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.35s ease;
+            transform-style: preserve-3d;
+        }
+        .memory-card.flipped .memory-inner,
+        .memory-card.matched .memory-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-front, .memory-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .memory-back {
+            transform: rotateY(180deg);
+        }
+        /* Yol şeritleri */
+        @keyframes roadMove {
+            from { background-position: 0 0; }
+            to { background-position: 0 80px; }
+        }
+        .road-stripes {
+            background-image: repeating-linear-gradient(
+                to bottom,
+                #ffffff 0px,
+                #ffffff 40px,
+                transparent 40px,
+                transparent 80px
+            );
+            animation: roadMove 0.45s linear infinite;
+        }
+        /* Yumurta sallanma ve çıkma */
+        @keyframes eggShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-10deg) scale(1.06); }
+            50% { transform: rotate(10deg) scale(1.06); }
+            75% { transform: rotate(-6deg) scale(1.03); }
+        }
+        .egg-shake {
+            animation: eggShake 0.4s ease;
+        }
+        @keyframes surpriseBounce {
+            0% { transform: scale(0.2) translateY(40px); opacity: 0; }
+            60% { transform: scale(1.12) translateY(-10px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .surprise-bounce {
+            animation: surpriseBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        /* Piyano tuşları */
+        .piano-key {
+            transition: transform 0.08s ease, filter 0.08s ease;
+        }
+        .piano-key:active, .piano-key.active-note {
+            transform: translateY(6px);
+            filter: brightness(1.12);
+        }
+        /* Sabit sağ üst mini avatar */
+        .game-mini-avatar {
+            position: fixed;
+            top: 10px;
+            right: 12px;
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            overflow: hidden;
+            z-index: 60;
+            background: #fdf2f8;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .game-mini-avatar.visible {
+            display: flex;
+        }
+        .avatar-modal-backdrop { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; padding: 14px; background: rgba(55,35,85,.58); backdrop-filter: blur(5px); }
+        .avatar-modal-backdrop.open { display: flex; }
+        .avatar-dialog { width: min(100%, 520px); max-height: 92dvh; overflow: auto; background: #fffafd; border: 4px solid white; border-radius: 28px; padding: 18px; box-shadow: 0 18px 55px rgba(0,0,0,.25); }
+        .avatar-preview { width: 142px; height: 142px; border: 6px solid white; border-radius: 50%; margin: 12px auto; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg,#ffe0ed,#e6ddff,#d7f5ff); box-shadow: 0 7px 18px rgba(130,75,150,.22); }
+        .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar-preview .avatar-emoji { font-size: 78px; line-height: 1; }
+        .avatar-preset { border: 3px solid white; background: #f5eaff; border-radius: 17px; padding: 8px 12px; font-size: 34px; box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+        .avatar-preset.selected { border-color: #ec4899; background: #ffe4f1; transform: translateY(-2px); }
+        .game-hint { background: rgba(255,255,255,.82); color: #6b3c91; border: 2px solid rgba(255,255,255,.95); border-radius: 18px; padding: 7px 12px; font-weight: 700; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.06); }
+        @media (max-height: 650px) { .avatar-dialog { padding: 12px; } .avatar-preview { width: 104px; height: 104px; } .avatar-preview .avatar-emoji { font-size: 58px; } }
+    </style>
+</head>
+<body>
+
+    <!-- Gizli Avatar Seçici -->
+    <input type="file" id="avatar-input" accept="image/*" class="hidden" aria-label="Karakter fotoğrafı seç">
+    <!-- Gizli Çoklu Fotoğraf Yükleyici -->
+    <input type="file" id="gallery-input" accept="image/*" multiple class="hidden">
+    <!-- Gizli Çizim Fotoğraf Seçici -->
+    <input type="file" id="coloring-upload" accept="image/*" multiple class="hidden">
+
+    <!-- Tüm oyunlarda sağ üstte görünen küçük avatar -->
+    <button id="global-corner-avatar" onclick="openAvatarStudio()" class="game-mini-avatar" title="Karakterini Değiştir">
+        <img alt="Ela Buse'nin karakteri" class="hidden w-full h-full object-cover avatar-sync-img">
+        <span id="corner-avatar-placeholder" class="w-full h-full flex items-center justify-center text-2xl">👧</span>
+    </button>
+
+    <!-- ==========================================
+         ANA MENÜ
+    =========================================== -->
+    <div id="home-screen" class="screen active p-3 sm:p-5 overflow-y-auto items-center justify-start">
+        <div class="w-full max-w-4xl flex flex-col items-center gap-4 pb-8">
+            <!-- Başlık ve Küçük Avatar Sembolü -->
+            <div class="w-full bg-white/85 backdrop-blur rounded-3xl p-4 shadow-xl border-4 border-white flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="openAvatarStudio()" class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-pink-400 shadow-lg overflow-hidden bg-pink-100 flex-shrink-0" title="Karakterini Tasarla">
+                        <img id="avatar-img" alt="Ela Buse'nin karakteri" class="hidden w-full h-full object-cover avatar-sync-img">
+                        <span id="avatar-placeholder" class="w-full h-full flex items-center justify-center text-3xl">👧</span>
+                        <span class="absolute bottom-0 right-0 bg-white rounded-full text-xs p-0.5 shadow">✨</span>
+                    </button>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 bg-clip-text text-transparent">
+                            Ela Buse'nin Oyun Dünyası
+                        </h1>
+                        <p class="text-xs sm:text-sm text-purple-700 font-semibold">Rengarenk, eğlenceli ve tamamen sana özel! 🌈</p>
+                    </div>
+                </div>
+                <button onclick="openGalleryModal()" class="bubbly-btn bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-full px-4 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2 border-2 border-white">
+                    <span>📸</span>
+                    <span>Fotoğraflarım</span>
+                    <span id="gallery-count-badge" class="bg-white text-purple-700 rounded-full px-2 py-0.5 text-xs font-bold">0</span>
+                </button>
+            </div>
+
+            <!-- 8 Oyun Kartı -->
+            <div class="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <button onclick="openGame('bubble-game')" class="bubbly-btn bg-gradient-to-br from-sky-300 to-blue-400 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🫧</span>
+                    <span class="text-base sm:text-lg font-bold">Baloncuk Patlat</span>
+                </button>
+
+                <button onclick="openGame('memory-game')" class="bubbly-btn bg-gradient-to-br from-pink-300 to-rose-400 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🧠</span>
+                    <span class="text-base sm:text-lg font-bold">Ela Hafıza</span>
+                </button>
+
+                <button onclick="openGame('drawing-game')" class="bubbly-btn bg-gradient-to-br from-amber-300 to-orange-400 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🎨</span>
+                    <span class="text-base sm:text-lg font-bold">Büyülü Çizim</span>
+                </button>
+
+                <button onclick="openGame('car-game')" class="bubbly-btn bg-gradient-to-br from-emerald-300 to-teal-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🚗</span>
+                    <span class="text-base sm:text-lg font-bold">Araba Sürme</span>
+                </button>
+
+                <button onclick="openGame('egg-game')" class="bubbly-btn bg-gradient-to-br from-yellow-300 to-amber-400 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🎁</span>
+                    <span class="text-base sm:text-lg font-bold">Sürpriz Yumurta</span>
+                </button>
+
+                <button onclick="openGame('star-game')" class="bubbly-btn bg-gradient-to-br from-indigo-300 to-sky-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">⭐</span>
+                    <span class="text-base sm:text-lg font-bold">Yıldız Yakala</span>
+                </button>
+
+                <button onclick="openGame('color-game')" class="bubbly-btn bg-gradient-to-br from-fuchsia-300 to-pink-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🌈</span><span class="text-base sm:text-lg font-bold">Renk Avcısı</span>
+                </button>
+                <button onclick="openGame('shape-game')" class="bubbly-btn bg-gradient-to-br from-cyan-300 to-blue-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🔺</span><span class="text-base sm:text-lg font-bold">Şekil Eşleştir</span>
+                </button>
+                <button onclick="openGame('animal-game')" class="bubbly-btn bg-gradient-to-br from-lime-300 to-green-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🐮</span><span class="text-base sm:text-lg font-bold">Hayvan Sesleri</span>
+                </button>
+                <button onclick="openGame('star-collect-game')" class="bubbly-btn bg-gradient-to-br from-violet-300 to-indigo-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🌟</span><span class="text-base sm:text-lg font-bold">Yıldızları Bul</span>
+                </button>
+                <button onclick="openGame('number-game')" class="bubbly-btn bg-gradient-to-br from-rose-300 to-red-400 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🔢</span>
+                    <span class="text-base sm:text-lg font-bold">Sayı Avcısı</span>
+                </button>
+                <button onclick="openGame('piano-game')" class="bubbly-btn bg-gradient-to-br from-teal-300 to-cyan-500 text-white rounded-3xl p-4 sm:p-5 border-4 border-white flex flex-col items-center gap-2">
+                    <span class="text-5xl sm:text-6xl drop-shadow">🎹</span>
+                    <span class="text-base sm:text-lg font-bold">Müzik Kutusu</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 1: BALONCUK PATLATMA
+    =========================================== -->
+    <div id="bubble-game" class="screen p-3 sm:p-4 bg-gradient-to-b from-sky-200 via-cyan-100 to-pink-100 relative overflow-hidden">
+        <div class="w-full max-w-4xl mx-auto flex justify-between items-center z-20 pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <div class="bg-white/95 border-4 border-yellow-300 rounded-full px-5 py-1.5 text-2xl font-bold text-amber-500 shadow flex items-center gap-2">
+                <span>🫧</span> <span id="bubble-score">0</span>
+            </div>
+        </div>
+        <div id="bubble-hint" class="game-hint self-center mt-2">Baloncuklara dokun, pıt pıt patlasın! 🫧</div>
+        <div id="bubble-area" class="flex-1 relative w-full overflow-hidden"></div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 2: HAYVAN HAFIZA
+    =========================================== -->
+    <div id="memory-game" class="screen p-3 sm:p-4 bg-gradient-to-br from-pink-100 via-purple-100 to-yellow-100 items-center justify-between">
+        <div class="w-full max-w-3xl flex justify-between items-center pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button onclick="setMemoryPairs(3)" class="bubbly-btn bg-pink-400 text-white border-2 border-white rounded-full px-3 py-2 text-sm font-bold">🌸 Kolay</button>
+                <button onclick="setMemoryPairs(6)" class="bubbly-btn bg-amber-400 text-white border-2 border-white rounded-full px-3 py-2 text-sm font-bold">⭐ Biraz Zor</button>
+                <button onclick="initMemoryGame()" class="bubbly-btn bg-white text-purple-700 border-2 border-pink-200 rounded-full px-3 py-2 text-sm font-bold">🔄 Yenile</button>
+            </div>
+        </div>
+        <div id="memory-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-2xl flex-1 max-h-[75vh] my-4 items-center justify-center"></div>
+        <div id="memory-win" class="hidden text-2xl sm:text-3xl font-bold text-purple-700 bg-white/90 px-6 py-2 rounded-full border-4 border-yellow-300 shadow mb-2">
+            Aferin Ela Buse! 🌟
+        </div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 3: BÜYÜLÜ ÇİZİM (BOYAMA)
+    =========================================== -->
+    <div id="drawing-game" class="screen p-2 sm:p-4 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-100 justify-between items-center">
+        <div class="w-full max-w-4xl flex flex-wrap justify-between items-center gap-2 pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-lg font-bold flex items-center gap-1.5">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <button onclick="openTemplateModal()" class="bubbly-btn bg-gradient-to-r from-sky-400 to-blue-500 text-white border-4 border-white rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-lg font-bold flex items-center gap-1.5">
+                    <span>🖼️</span> <span>Şablon Seç</span>
+                </button>
+                <button onclick="saveDrawingToGallery()" class="bubbly-btn bg-emerald-500 text-white border-4 border-white rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-lg font-bold flex items-center gap-1.5">
+                    <span>💾</span> <span>Resmi Kaydet</span>
+                </button>
+                <button onclick="clearDrawing()" class="bubbly-btn bg-rose-500 text-white border-4 border-white rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-lg font-bold flex items-center gap-1.5">
+                    <span>🗑️</span> <span>Temizle</span>
+                </button>
+            </div>
+        </div>
+        <!-- Tam Genişlik Çizim Alanı -->
+        <div class="flex-1 w-full max-w-4xl my-2 flex min-h-0">
+            <div id="drawing-wrapper" class="relative flex-1 bg-white rounded-3xl border-4 border-pink-300 shadow-xl overflow-hidden touch-none flex items-center justify-center">
+                <canvas id="drawing-canvas" class="w-full h-full block touch-none"></canvas>
+                <!-- Hazır SVG Hayvan/Bitki/Çiçek Boyama Katmanı (Taşırmama Modu) -->
+                <div id="svg-coloring-layer" class="hidden absolute inset-0 w-full h-full bg-white flex items-center justify-center p-4 z-10"></div>
+                <img id="drawing-ref-img" src="" alt="Referans" class="hidden absolute top-3 right-3 w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-2xl border-4 border-pink-400 shadow-lg bg-white pointer-events-none">
+            </div>
+        </div>
+
+        <!-- Renk ve Fırça Araçları -->
+        <div class="w-full max-w-4xl bg-white/90 rounded-3xl p-2 sm:p-3 border-4 border-white shadow flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button onclick="setDrawColor('#ef4444')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-red-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#f97316')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-orange-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#facc15')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-yellow-400 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#22c55e')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#3b82f6')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#a855f7')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-purple-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#ec4899')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-pink-500 border-4 border-white shadow"></button>
+                <button onclick="setDrawColor('#92400e')" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-amber-800 border-4 border-white shadow"></button>
+                <button onclick="toggleDrawStamp()" id="draw-stamp-btn" class="px-3 py-1 rounded-full bg-yellow-100 border-2 border-yellow-300 text-sm font-bold">✨ Yıldız</button>
+                <input type="range" min="4" max="32" value="12" oninput="drawSize=Number(this.value)" class="w-20 sm:w-28 accent-pink-500">
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 6: ARABA SÜRME
+    =========================================== -->
+    <div id="car-game" class="screen p-3 sm:p-4 bg-gradient-to-b from-sky-300 to-emerald-200 items-center justify-between">
+        <div class="w-full max-w-2xl flex justify-between items-center z-20 pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <div class="bg-white/95 border-4 border-yellow-300 rounded-full px-5 py-1.5 text-2xl font-bold text-amber-500 shadow flex items-center gap-2">
+                <span>⭐</span> <span id="car-score">0</span>
+            </div>
+        </div>
+        <div id="car-road" class="relative w-full max-w-md flex-1 my-3 bg-slate-700 rounded-3xl border-4 border-white shadow-2xl overflow-hidden">
+            <div class="road-stripes absolute inset-y-0 left-1/3 w-2 -translate-x-1/2 opacity-80"></div>
+            <div class="road-stripes absolute inset-y-0 left-2/3 w-2 -translate-x-1/2 opacity-80"></div>
+            <div id="car-items" class="absolute inset-0 pointer-events-none"></div>
+            <div id="player-car" class="absolute bottom-6 -translate-x-1/2 transition-all duration-150 text-6xl drop-shadow-lg" style="left: 50%; transform: translateX(-50%) rotate(90deg);">
+                🚗
+            </div>
+        </div>
+        <div class="w-full max-w-md flex justify-between gap-4 pb-2">
+            <button onclick="moveCar(-1)" class="bubbly-btn flex-1 bg-white/90 text-purple-700 border-4 border-pink-300 rounded-3xl py-4 text-4xl font-bold">⬅️</button>
+            <button onclick="moveCar(1)" class="bubbly-btn flex-1 bg-white/90 text-purple-700 border-4 border-pink-300 rounded-3xl py-4 text-4xl font-bold">➡️</button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 7: SÜRPRİZ YUMURTA
+    =========================================== -->
+    <div id="egg-game" class="screen p-3 sm:p-4 bg-gradient-to-br from-yellow-100 via-pink-100 to-sky-100 items-center justify-between">
+        <div class="w-full max-w-3xl flex justify-between items-center z-20 pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <button onclick="resetEgg()" class="bubbly-btn bg-amber-400 text-white border-4 border-white rounded-full px-4 py-2 text-lg font-bold">
+                🥚 Yeni Yumurta
+            </button>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center w-full">
+            <button id="egg-emoji" onclick="tapEgg()" class="text-[140px] sm:text-[180px] drop-shadow-2xl transition-transform active:scale-95">🥚</button>
+            <div id="egg-surprise" class="hidden flex-col items-center gap-4 surprise-bounce">
+                <img id="egg-surprise-img" alt="Sürpriz!" class="w-48 h-48 sm:w-64 sm:h-64 rounded-3xl object-cover border-8 border-yellow-300 shadow-2xl bg-white">
+                <div class="text-2xl sm:text-3xl font-bold text-purple-700 bg-white/90 px-6 py-2 rounded-full border-4 border-pink-300 shadow">Sürpriz Ela Buse! 🎉</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         OYUN 8: YILDIZ YAKALA (TOP & BLOK PATLATMA)
+    =========================================== -->
+    <div id="star-game" class="screen p-3 sm:p-4 bg-gradient-to-b from-indigo-900 via-purple-800 to-pink-700 relative overflow-hidden">
+        <!-- Küçültülmüş ve Mobil Uyumlu Arka Plan Fotoğraf Fonu -->
+        <img id="star-bg-photo" src="" alt="" class="hidden absolute inset-0 m-auto max-w-[75%] max-h-[65%] object-contain rounded-3xl opacity-20 pointer-events-none select-none z-0">
+        <div class="w-full max-w-4xl mx-auto flex justify-between items-center z-20 pr-14">
+            <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+                <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <div id="star-level-badge" class="bg-sky-500 text-white border-2 border-white rounded-full px-3 py-1 text-sm sm:text-base font-bold shadow">
+                    Seviye 1/3
+                </div>
+                <div id="fireball-badge" class="hidden bg-orange-500 text-white border-2 border-yellow-200 rounded-full px-3 py-1 text-sm font-bold shadow animate-pulse">
+                    🔥 ATEŞ TOPU!
+                </div>
+                <div class="bg-white/95 border-4 border-yellow-300 rounded-full px-4 sm:px-5 py-1.5 text-xl sm:text-2xl font-bold text-amber-500 shadow flex items-center gap-2">
+                    <span>⭐</span> <span id="star-score">0</span>
+                </div>
+            </div>
+        </div>
+        <div id="star-area" class="flex-1 relative w-full max-w-2xl mx-auto overflow-hidden touch-none z-10 mt-2 rounded-3xl border-2 border-white/20 bg-black/15">
+            <canvas id="star-canvas" class="w-full h-full block touch-none"></canvas>
+            <!-- Seviye Geçiş / Kazanma Bannerı -->
+            <div id="star-level-banner" class="hidden absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-20">
+                <div id="star-level-text" class="bg-white text-purple-700 border-4 border-yellow-300 rounded-3xl px-8 py-5 text-2xl sm:text-3xl font-bold shadow-2xl text-center">
+                    Harika! Seviye 2 Başlıyor 🎉
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KARAKTER TASARLAMA PENCERESİ -->
+    <div id="avatar-modal" class="avatar-modal-backdrop" role="dialog" aria-modal="true" aria-label="Ela Buse karakter tasarımı">
+        <div class="avatar-dialog">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl sm:text-2xl font-bold text-purple-700">✨ Karakterini Tasarla</h2>
+                <button onclick="closeAvatarStudio()" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 text-xl font-bold" aria-label="Kapat">✕</button>
+            </div>
+            <p class="text-sm text-purple-700 text-center mt-1">İstersen fotoğrafını kullan, istersen sevdiğin hazır karakteri seç.</p>
+            <div class="avatar-preview" id="avatar-preview">
+                <img id="avatar-preview-img" class="hidden" alt="Seçilen fotoğraf önizlemesi">
+                <span id="avatar-preview-emoji" class="avatar-emoji">👧</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2" id="avatar-presets">
+                <button class="avatar-preset selected" data-emoji="👧" aria-label="Kız çocuğu">👧</button>
+                <button class="avatar-preset" data-emoji="👸" aria-label="Prenses">👸</button>
+                <button class="avatar-preset" data-emoji="🧚‍♀️" aria-label="Peri">🧚‍♀️</button>
+                <button class="avatar-preset" data-emoji="🦄" aria-label="Tek boynuzlu at">🦄</button>
+                <button class="avatar-preset" data-emoji="🐱" aria-label="Kedi">🐱</button>
+                <button class="avatar-preset" data-emoji="🐼" aria-label="Panda">🐼</button>
+                <button class="avatar-preset" data-emoji="🐰" aria-label="Tavşan">🐰</button>
+                <button class="avatar-preset" data-emoji="🦋" aria-label="Kelebek">🦋</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button onclick="document.getElementById('avatar-input').click()" class="bubbly-btn bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-2xl p-3 font-bold">📷 Fotoğraf Seç</button>
+                <button onclick="resetAvatarChoice()" class="bubbly-btn bg-sky-100 text-sky-800 rounded-2xl p-3 font-bold">🌈 Hazır Karakter</button>
+            </div>
+            <p class="text-xs text-gray-500 text-center mt-3">Fotoğraflar bu cihazın tarayıcısında saklanır; bir sunucuya gönderilmez. Fotoğraf, yapay zekâyla dönüştürülmez; karakter görselinde kullanılır.</p>
+            <button onclick="saveAvatarChoice()" class="bubbly-btn w-full mt-3 bg-emerald-500 text-white rounded-2xl p-3 text-lg font-bold">💖 Karakterimi Kaydet</button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         BOYAMA ŞABLONU SEÇİM MODALI
+    =========================================== -->
+    <div id="template-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-pink-300 w-full max-w-2xl max-h-[82vh] p-4 sm:p-6 flex flex-col gap-3 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xl sm:text-2xl font-bold text-purple-700">🎨 Boyama Şablonu Seç</h2>
+                <button onclick="closeTemplateModal()" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 text-xl font-bold">✕</button>
+            </div>
+            <div id="svg-template-bar" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 overflow-y-auto flex-1 p-1">
+                <button onclick="loadSvgColoring('free'); closeTemplateModal();" class="w-full px-3 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sm font-bold shadow-sm text-center">✏️ Serbest Çizim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         FOTOĞRAF GALERİSİ MODALI
+    =========================================== -->
+    <div id="gallery-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-pink-300 w-full max-w-2xl max-h-[85vh] p-4 sm:p-6 flex flex-col gap-4 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-purple-700">📸 Ela Buse'nin Fotoğrafları</h2>
+                <button onclick="closeGalleryModal()" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 text-xl font-bold">✕</button>
+            </div>
+            <!-- Fotoğraf Ekleme Butonu (Doğrudan label ile her cihazda sorunsuz açılır) -->
+            <label for="gallery-input" class="bubbly-btn bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-full py-3 font-bold text-lg text-center cursor-pointer block">
+                ➕ Fotoğraf Ekle (Çoklu Seçebilirsin)
+            </label>
+            <div id="gallery-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 overflow-y-auto flex-1 p-1"></div>
+        </div>
+    </div>
+
+    <!-- YENİ OYUN: RENK AVCISI -->
+    <div id="color-game" class="screen p-4 bg-gradient-to-br from-pink-100 via-yellow-100 to-sky-100 items-center">
+      <div class="w-full max-w-3xl flex justify-between items-center"><button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 rounded-full px-4 py-2 font-bold">🏠 Ana Menü</button><div class="game-hint">⭐ <span id="color-score">0</span></div></div>
+      <div class="game-hint mt-5 text-xl">İstenen renkteki balona dokun! 🎈</div><div id="color-prompt" class="text-3xl sm:text-4xl font-bold text-purple-700 my-5">KIRMIZI ❤️</div>
+      <div id="color-options" class="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-2xl flex-1 content-center"></div>
+      <div id="color-feedback" class="text-2xl font-bold text-purple-700 p-3">Haydi başlayalım!</div>
+    </div>
+
+    <!-- YENİ OYUN: ŞEKİL EŞLEŞTİR -->
+    <div id="shape-game" class="screen p-4 bg-gradient-to-br from-sky-100 via-purple-100 to-pink-100 items-center">
+      <div class="w-full max-w-3xl flex justify-between items-center"><button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 rounded-full px-4 py-2 font-bold">🏠 Ana Menü</button><div class="game-hint">⭐ <span id="shape-score">0</span></div></div>
+      <div class="game-hint mt-5 text-xl">Aynı şekli bul ve dokun! 🧩</div><div id="shape-target" class="text-8xl my-5">🔵</div>
+      <div id="shape-options" class="grid grid-cols-2 gap-4 w-full max-w-xl flex-1 content-center"></div><div id="shape-feedback" class="text-2xl font-bold text-purple-700 p-3">Şekilleri bulalım!</div>
+    </div>
+
+    <!-- YENİ OYUN: HAYVAN SESLERİ -->
+    <div id="animal-game" class="screen p-4 bg-gradient-to-br from-green-100 via-yellow-100 to-orange-100 items-center">
+      <div class="w-full max-w-3xl flex justify-between items-center"><button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 rounded-full px-4 py-2 font-bold">🏠 Ana Menü</button><div class="game-hint">⭐ <span id="animal-score">0</span></div></div>
+      <div class="game-hint mt-5 text-xl">Sesi dinle, hangi hayvan olduğunu bul! 🐾</div>
+      <button onclick="playAnimalSound()" class="bubbly-btn bg-amber-400 text-white rounded-3xl px-8 py-5 text-2xl font-bold my-6 border-4 border-white">🔊 Sesi Tekrar Dinle</button>
+      <div id="animal-options" class="grid grid-cols-2 gap-4 w-full max-w-xl flex-1 content-center"></div><div id="animal-feedback" class="text-2xl font-bold text-purple-700 p-3">Kulaklarını aç bakalım!</div>
+    </div>
+
+    <!-- YENİ OYUN: YILDIZLARI BUL -->
+    <div id="star-collect-game" class="screen p-4 bg-gradient-to-b from-indigo-200 via-purple-100 to-pink-100 items-center">
+      <div class="w-full max-w-3xl flex justify-between items-center"><button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 rounded-full px-4 py-2 font-bold">🏠 Ana Menü</button><div class="game-hint">🌟 <span id="collect-score">0</span></div></div>
+      <div class="game-hint mt-5 text-xl">Yıldızları bulmak için onlara dokun! ✨</div><div id="collect-board" class="grid grid-cols-3 gap-3 sm:gap-5 w-full max-w-xl flex-1 content-center"></div><div id="collect-feedback" class="text-2xl font-bold text-purple-700 p-3">Gizli yıldızlar seni bekliyor!</div>
+    </div>
+
+    <!-- YENİ OYUN: SAYI AVCISI -->
+    <div id="number-game" class="screen p-4 bg-gradient-to-br from-rose-100 via-orange-100 to-yellow-100 items-center">
+      <div class="w-full max-w-3xl flex justify-between items-center pr-14">
+        <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 rounded-full px-4 py-2 font-bold">🏠 Ana Menü</button>
+        <div class="game-hint">⭐ <span id="number-score">0</span></div>
+      </div>
+      <div class="game-hint mt-5 text-xl">İstenen sayıyı bul ve dokun! 🔢</div>
+      <div id="number-prompt" class="text-6xl sm:text-7xl font-bold text-purple-700 my-6 drop-shadow">5</div>
+      <div id="number-options" class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full max-w-2xl flex-1 content-center"></div>
+      <div id="number-feedback" class="text-2xl font-bold text-purple-700 p-3">Sayıları öğrenelim!</div>
+    </div>
+
+    <!-- YENİ OYUN: MÜZİK KUTUSU (PİYANO) -->
+    <div id="piano-game" class="screen p-3 sm:p-4 bg-gradient-to-b from-teal-100 via-cyan-100 to-sky-100 items-center justify-between">
+      <div class="w-full max-w-3xl flex justify-between items-center pr-14">
+        <button onclick="goHome()" class="bubbly-btn bg-white text-purple-700 border-4 border-pink-200 rounded-full px-4 py-2 text-lg font-bold flex items-center gap-2">
+          <span>🏠</span> <span class="hidden sm:inline">Ana Menü</span>
+        </button>
+        <div class="game-hint">🎹 Müzik Yap!</div>
+      </div>
+      <div class="game-hint mt-3 text-center">Tuşlara dokun, notaları çal! 🎵</div>
+      <div id="piano-keys" class="flex-1 w-full max-w-3xl flex items-end justify-center gap-1 sm:gap-2 px-2 my-4">
+        <!-- Keys filled by JS -->
+      </div>
+      <div class="w-full max-w-3xl flex flex-wrap justify-center gap-2 pb-3">
+        <button onclick="playPianoDemo()" class="bubbly-btn bg-gradient-to-r from-pink-400 to-purple-500 text-white rounded-full px-5 py-2.5 font-bold border-2 border-white">🎶 Küçük Şarkı</button>
+        <button onclick="clearPianoHighlight()" class="bubbly-btn bg-white text-teal-700 rounded-full px-5 py-2.5 font-bold border-2 border-teal-300">Temizle</button>
+      </div>
+    </div>
+
+    <script>
+        /* ==========================================
+           SES MOTORU (WEB AUDIO API)
+        ========================================== */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+        function playTone(freq, duration = 0.22, type = 'sine', gainVal = 0.16) {
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+        function playPopSound() { playTone(520 + Math.random() * 240, 0.12, 'triangle', 0.2); }
+        function playFlipSound() { playTone(380, 0.08, 'sine', 0.12); }
+
+        /* ==========================================
+           EKRAN VE OYUN YÖNETİMİ
+        ========================================== */
+        let bubbleInterval = null;
+        let carInterval = null;
+        let starInterval = null;
+        let drawColor = '#ec4899', drawSize = 12, drawStamp = false;
+        let pianoSoundEnabled = true;
+
+        function openGame(gameId) {
+            initAudio();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(gameId);
+            if (target) target.classList.add('active');
+
+            const cornerAvatar = document.getElementById('global-corner-avatar');
+            if (cornerAvatar) {
+                if (gameId === 'home-screen') cornerAvatar.classList.remove('visible');
+                else cornerAvatar.classList.add('visible');
+            }
+
+            if (gameId === 'bubble-game') { startBubbleGame(); speak('Baloncuklara dokun Ela! Pıt pıt patlatalım!'); }
+            if (gameId === 'memory-game') { initMemoryGame(); speak('Aynı hayvan arkadaşları bulalım!'); }
+            if (gameId === 'drawing-game') { setTimeout(() => { resizeDrawingCanvas(); }, 50); speak('Haydi rengârenk bir resim yapalım!'); }
+            if (gameId === 'car-game') { startCarGame(); speak('Arabanı sağa sola götür, yıldızları topla!'); }
+            if (gameId === 'egg-game') { resetEgg(); speak('Sürpriz yumurtaya üç kez dokun!'); }
+            if (gameId === 'star-game') { startStarGame(); speak('Topu yakala, renkli blokları patlat!'); }
+            if (gameId === 'color-game') { initColorGame(); speak('Kırmızı rengi bulalım!'); }
+            if (gameId === 'shape-game') { initShapeGame(); speak('Aynı şekli bulalım!'); }
+            if (gameId === 'animal-game') { initAnimalGame(); }
+            if (gameId === 'star-collect-game') { initCollectGame(); speak('Gizli yıldızları bul!'); }
+            if (gameId === 'number-game') { initNumberGame(); speak('Sayıları bulalım!'); }
+            if (gameId === 'piano-game') { initPianoGame(); speak('Tuşlara dokun, müzik yapalım!'); }
+        }
+
+        function goHome() {
+            stopBubbleGame();
+            stopCarGame();
+            stopStarGame();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const home = document.getElementById('home-screen');
+            if (home) home.classList.add('active');
+            const cornerAvatar = document.getElementById('global-corner-avatar');
+            if (cornerAvatar) cornerAvatar.classList.remove('visible');
+        }
+
+        let avatarPhoto = null;
+        let avatarEmoji = '👧';
+        let savedAvatarPhoto = null;
+        let savedAvatarEmoji = '👧';
+        function openAvatarStudio() {
+            const modal = document.getElementById('avatar-modal');
+            if (modal) modal.classList.add('open');
+            renderAvatarStudio();
+        }
+        function closeAvatarStudio() {
+            avatarPhoto = savedAvatarPhoto; avatarEmoji = savedAvatarEmoji;
+            updateAvatarDisplay();
+            const modal = document.getElementById('avatar-modal');
+            if (modal) modal.classList.remove('open');
+        }
+        function renderAvatarStudio() {
+            const img = document.getElementById('avatar-preview-img');
+            const emoji = document.getElementById('avatar-preview-emoji');
+            if (avatarPhoto) {
+                img.src = avatarPhoto; img.classList.remove('hidden'); emoji.classList.add('hidden');
+            } else {
+                img.classList.add('hidden'); emoji.classList.remove('hidden'); emoji.textContent = avatarEmoji;
+            }
+            document.querySelectorAll('.avatar-preset').forEach(btn => {
+                btn.classList.toggle('selected', !avatarPhoto && btn.dataset.emoji === avatarEmoji);
+            });
+        }
+        function updateAvatarDisplay() {
+            document.querySelectorAll('.avatar-sync-img').forEach(img => {
+                if (avatarPhoto) { img.src = avatarPhoto; img.classList.remove('hidden'); }
+                else { img.classList.add('hidden'); }
+            });
+            const homeEmoji = document.getElementById('avatar-placeholder');
+            const cornerEmoji = document.getElementById('corner-avatar-placeholder');
+            if (homeEmoji) { homeEmoji.textContent = avatarEmoji; homeEmoji.style.display = avatarPhoto ? 'none' : 'flex'; }
+            if (cornerEmoji) { cornerEmoji.textContent = avatarEmoji; cornerEmoji.style.display = avatarPhoto ? 'none' : 'flex'; }
+            const fav = document.getElementById('favicon-link');
+            const fallbackIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E";
+            if (fav) fav.href = avatarPhoto || fallbackIcon;
+            const apple = document.getElementById('apple-icon-link');
+            if (apple) apple.href = avatarPhoto || fallbackIcon;
+        }
+        function resetAvatarChoice() { avatarPhoto = null; renderAvatarStudio(); }
+        function saveAvatarChoice() {
+            try {
+                if (avatarPhoto) localStorage.setItem('elaAvatar', avatarPhoto);
+                else localStorage.removeItem('elaAvatar');
+                localStorage.setItem('elaAvatarEmoji', avatarEmoji);
+                savedAvatarPhoto = avatarPhoto; savedAvatarEmoji = avatarEmoji;
+            } catch (e) { showToast('Karakter kaydedilemedi. Biraz daha küçük bir fotoğraf deneyelim.'); }
+            updateAvatarDisplay();
+            const modal = document.getElementById('avatar-modal'); if (modal) modal.classList.remove('open'); playTone(720, .18, 'triangle', .18); speak('Karakterin hazır! Çok güzel görünüyor!');
+        }
+        document.querySelectorAll('.avatar-preset').forEach(btn => btn.addEventListener('click', () => {
+            avatarEmoji = btn.dataset.emoji || '👧'; avatarPhoto = null; renderAvatarStudio(); playFlipSound();
+        }));
+        function compressImageFile(file, maxSide = 1000, quality = .78) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type || !file.type.startsWith('image/')) return reject(new Error('Geçerli bir fotoğraf seçilmedi.'));
+                if (file.size > 15 * 1024 * 1024) return reject(new Error('Fotoğraf 15 MB sınırından büyük.'));
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Fotoğraf okunamadı.'));
+                reader.onload = () => {
+                    const im = new Image();
+                    im.onerror = () => reject(new Error('Fotoğraf açılamadı.'));
+                    im.onload = () => {
+                        const scale = Math.min(1, maxSide / Math.max(im.width, im.height));
+                        const c = document.createElement('canvas');
+                        c.width = Math.max(1, Math.round(im.width * scale));
+                        c.height = Math.max(1, Math.round(im.height * scale));
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+                        ctx.drawImage(im, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/jpeg', quality));
+                    };
+                    im.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        const avatarInputEl = document.getElementById('avatar-input');
+        if (avatarInputEl) avatarInputEl.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try { avatarPhoto = await compressImageFile(file, 640, .82); renderAvatarStudio(); }
+            catch (err) { showToast(err.message || 'Fotoğraf yüklenemedi.'); }
+            e.target.value = '';
+        });
+
+        /* Türkçe sesli yönlendirme: tarayıcı destekliyorsa çalışır. */
+        function speak(message) {
+            if (!('speechSynthesis' in window) || !message) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.lang = 'tr-TR'; utterance.rate = 0.9; utterance.pitch = 1.12;
+                const voices = window.speechSynthesis.getVoices();
+                const trVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('tr'));
+                if (trVoice) utterance.voice = trVoice;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+        function showToast(message) {
+            let el = document.getElementById('ela-toast');
+            if (!el) { el = document.createElement('div'); el.id = 'ela-toast'; el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;background:#fff;color:#713b91;padding:11px 18px;border-radius:22px;font-weight:700;box-shadow:0 5px 18px #0003;text-align:center;max-width:90%;'; document.body.appendChild(el); }
+            el.textContent = message; el.style.display = 'block'; clearTimeout(el._timer); el._timer = setTimeout(() => el.style.display = 'none', 2400);
+        }
+
+        /* ==========================================
+           OYUN 1: BALONCUK PATLATMA
+        ========================================== */
+        let bubbleScore = 0;
+        function startBubbleGame() {
+            bubbleScore = 0;
+            const sc = document.getElementById('bubble-score');
+            if (sc) sc.textContent = '0';
+            const area = document.getElementById('bubble-area');
+            if (area) area.innerHTML = '';
+            stopBubbleGame();
+            bubbleInterval = setInterval(spawnBubble, 750);
+        }
+        function stopBubbleGame() {
+            if (bubbleInterval) { clearInterval(bubbleInterval); bubbleInterval = null; }
+        }
+        function spawnBubble() {
+            const area = document.getElementById('bubble-area');
+            if (!area) return;
+            const b = document.createElement('div');
+            const size = 76 + Math.random() * 54;
+            b.className = 'bubble-item';
+            b.style.width = size + 'px';
+            b.style.height = size + 'px';
+            b.style.left = Math.max(5, Math.random() * 82) + '%';
+            b.style.animationDuration = (3.5 + Math.random() * 2.5) + 's';
+            const colors = ['rgba(244,114,182,0.55)', 'rgba(56,189,248,0.55)', 'rgba(250,204,21,0.55)', 'rgba(74,222,128,0.55)', 'rgba(192,132,252,0.55)'];
+            b.style.background = colors[Math.floor(Math.random() * colors.length)];
+            b.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                playPopSound();
+                bubbleScore++;
+                const sc = document.getElementById('bubble-score');
+                if (sc) sc.textContent = bubbleScore;
+                const rect = b.getBoundingClientRect();
+                const aRect = area.getBoundingClientRect();
+                let pop;
+                const photo = elaPhotos.length ? elaPhotos[Math.floor(Math.random() * elaPhotos.length)] : avatarPhoto;
+                if (photo) { pop = document.createElement('img'); pop.src = photo; pop.className = 'pop-photo w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-white shadow-xl'; }
+                else { pop = document.createElement('div'); pop.textContent = avatarEmoji; pop.style.cssText = 'font-size:76px;width:112px;height:112px;display:grid;place-items:center;background:#fff;border:4px solid white;border-radius:50%;box-shadow:0 8px 20px #0002;'; pop.className = 'pop-photo'; }
+                pop.style.left = (rect.left - aRect.left + rect.width / 2) + 'px';
+                pop.style.top = (rect.top - aRect.top + rect.height / 2) + 'px';
+                area.appendChild(pop);
+                setTimeout(() => pop.remove(), 1100);
+                b.remove();
+            });
+            b.addEventListener('animationend', () => b.remove());
+            area.appendChild(b);
+        }
+
+        /* ==========================================
+           OYUN 2: ELA HAFIZA
+        ========================================== */
+        let memFlipped = [], memLocked = false, memMatched = 0, memoryPairCount = 3;
+        function setMemoryPairs(count) { memoryPairCount = count === 6 ? 6 : 3; initMemoryGame(); speak(memoryPairCount === 3 ? 'Kolay oyun başlıyor!' : 'Biraz daha zor oyun başlıyor!'); }
+        function initMemoryGame() {
+            const grid = document.getElementById('memory-grid');
+            const win = document.getElementById('memory-win');
+            if (!grid) return;
+            grid.innerHTML = '';
+            if (win) win.classList.add('hidden');
+            memFlipped = []; memLocked = false; memMatched = 0;
+
+            const baseAnimals = ['🐰', '🐶', '🐱', '🐼', '🦁', '🐸'];
+            const cardsData = [];
+            const usePhotos = elaPhotos.slice(0, Math.min(memoryPairCount, 6));
+            usePhotos.forEach((src, i) => {
+                cardsData.push({ id: 'p' + i, type: 'img', val: src });
+                cardsData.push({ id: 'p' + i, type: 'img', val: src });
+            });
+            const neededAnimals = memoryPairCount - usePhotos.length;
+            for (let i = 0; i < neededAnimals; i++) {
+                cardsData.push({ id: 'a' + i, type: 'emoji', val: baseAnimals[i] });
+                cardsData.push({ id: 'a' + i, type: 'emoji', val: baseAnimals[i] });
+            }
+            cardsData.sort(() => Math.random() - 0.5);
+
+            cardsData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'memory-card aspect-square w-full';
+                card.dataset.id = item.id;
+                const backContent = item.type === 'img'
+                    ? `<img src="${item.val}" class="w-full h-full object-cover rounded-2xl">`
+                    : `<span class="text-5xl sm:text-6xl">${item.val}</span>`;
+                card.innerHTML = `<div class="memory-inner">
+                    <div class="memory-front bg-gradient-to-br from-pink-400 to-purple-500 border-4 border-white shadow-lg text-white text-4xl font-bold">?</div>
+                    <div class="memory-back bg-white border-4 border-pink-300 shadow-lg">${backContent}</div>
+                </div>`;
+                card.addEventListener('click', () => flipMemoryCard(card));
+                grid.appendChild(card);
+            });
+        }
+        function flipMemoryCard(card) {
+            if (memLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+            playFlipSound();
+            card.classList.add('flipped');
+            memFlipped.push(card);
+            if (memFlipped.length === 2) {
+                memLocked = true;
+                const [c1, c2] = memFlipped;
+                if (c1.dataset.id === c2.dataset.id) {
+                    setTimeout(() => {
+                        c1.classList.add('matched');
+                        c2.classList.add('matched');
+                        playTone(660, 0.18, 'triangle', 0.2);
+                        memMatched += 2;
+                        memFlipped = [];
+                        memLocked = false;
+                        if (memMatched === memoryPairCount * 2) {
+                            const win = document.getElementById('memory-win');
+                            if (win) win.classList.remove('hidden');
+                            speak('Aferin Ela Buse! Hepsini buldun!');
+                        }
+                    }, 300);
+                } else {
+                    setTimeout(() => {
+                        c1.classList.remove('flipped');
+                        c2.classList.remove('flipped');
+                        memFlipped = [];
+                        memLocked = false;
+                    }, 700);
+                }
+            }
+        }
+
+        /* ==========================================
+           OYUN 3: BÜYÜLÜ ÇİZİM
+        ========================================== */
+        let isDrawing = false;
+        function resizeDrawingCanvas() {
+            const c = document.getElementById('drawing-canvas');
+            const w = document.getElementById('drawing-wrapper');
+            if (!c || !w) return;
+            const old = document.createElement('canvas');
+            old.width = c.width; old.height = c.height;
+            if (old.width && old.height) old.getContext('2d').drawImage(c, 0, 0);
+            c.width = w.clientWidth || 600;
+            c.height = w.clientHeight || 400;
+            if (old.width && old.height) c.getContext('2d').drawImage(old, 0, 0, old.width, old.height, 0, 0, c.width, c.height);
+        }
+        function setDrawColor(col) { drawColor = col; drawStamp = false; }
+        function toggleDrawStamp() {
+            drawStamp = !drawStamp;
+            const btn = document.getElementById('draw-stamp-btn');
+            if (btn) btn.classList.toggle('bg-yellow-300', drawStamp);
+        }
+        function clearDrawing() {
+            const c = document.getElementById('drawing-canvas');
+            if (c) { const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height); }
+            const svgLayer = document.getElementById('svg-coloring-layer');
+            if (svgLayer && !svgLayer.classList.contains('hidden')) {
+                svgLayer.querySelectorAll('.paintable').forEach(el => el.setAttribute('fill', '#ffffff'));
+            }
+        }
+        async function saveDrawingToGallery() {
+            const source = document.getElementById('drawing-canvas');
+            const layer = document.getElementById('svg-coloring-layer');
+            if (!source) return;
+            const out = document.createElement('canvas'); out.width = 900; out.height = 650;
+            const ctx = out.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+            try {
+                ctx.drawImage(source, 0, 0, out.width, out.height);
+                if (layer && !layer.classList.contains('hidden')) {
+                    const svg = layer.querySelector('svg');
+                    if (svg) {
+                        const clone = svg.cloneNode(true); clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                        const svgText = new XMLSerializer().serializeToString(clone);
+                        const img = new Image();
+                        await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); });
+                        ctx.drawImage(img, 100, 20, 700, 610);
+                    }
+                }
+                const data = out.toDataURL('image/jpeg', .82);
+                if (elaPhotos.length >= 20) { showToast('Galerin doldu. Önce birkaç fotoğraf silelim.'); return; }
+                elaPhotos.push(data); saveGallery(); addGalleryStar(); showToast('Resmin galerine kaydedildi! ⭐'); speak('Ne güzel bir resim yaptın!');
+            } catch (e) { showToast('Resim kaydedilemedi. Tekrar deneyelim.'); }
+        }
+        function addGalleryStar() { playTone(760, .2, 'triangle', .18); }
+
+        function setupDrawEvents() {
+            const c = document.getElementById('drawing-canvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const getPos = (e) => {
+                const r = c.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+            c.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                const p = getPos(e);
+                if (drawStamp) {
+                    ctx.font = '32px serif';
+                    ctx.fillText(['⭐', '💖', '✨', '🌈'][Math.floor(Math.random() * 4)], p.x - 16, p.y + 12);
+                    playPopSound();
+                    return;
+                }
+                isDrawing = true;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+            });
+            c.addEventListener('pointermove', (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const p = getPos(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.strokeStyle = drawColor;
+                ctx.lineWidth = drawSize;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            });
+            const stopDraw = () => { isDrawing = false; };
+            c.addEventListener('pointerup', stopDraw);
+            c.addEventListener('pointercancel', stopDraw);
+            c.addEventListener('pointerleave', stopDraw);
+        }
+
+        function openTemplateModal() {
+            const m = document.getElementById('template-modal');
+            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        }
+        function closeTemplateModal() {
+            const m = document.getElementById('template-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+        function renderSvgTemplateButtons() {
+            const bar = document.getElementById('svg-template-bar');
+            if (!bar) return;
+            const items = [
+                ['lion', '🦁 Aslan'], ['cat', '🐱 Kedi'], ['dog', '🐶 Köpek'], ['rabbit', '🐰 Tavşan'],
+                ['bear', '🐻 Ayı'], ['panda', '🐼 Panda'], ['frog', '🐸 Kurbağa'], ['monkey', '🐵 Maymun'],
+                ['fox', '🦊 Tilki'], ['owl', '🦉 Baykuş'], ['butterfly', '🦋 Kelebek'], ['fish', '🐟 Balık'],
+                ['turtle', '🐢 Kaplumbağa'], ['bird', '🐦 Kuş'], ['duck', '🦆 Ördek'], ['ladybug', '🐞 Uğur Böceği'],
+                ['flower', '🌸 Çiçek'], ['tulip', '🌷 Lale'], ['sunflower', '🌻 Ayçiçeği'], ['rose', '🌹 Gül'],
+                ['tree', '🌳 Ağaç'], ['cactus', '🌵 Kaktüs'], ['leaf', '🍃 Yaprak'], ['mushroom', '🍄 Mantar']
+            ];
+            items.forEach(([key, label]) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full px-3 py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-sm font-bold shadow-sm text-center';
+                btn.textContent = label;
+                btn.onclick = () => { loadSvgColoring(key); closeTemplateModal(); };
+                bar.appendChild(btn);
+            });
+        }
+        function loadSvgColoring(key) {
+            const layer = document.getElementById('svg-coloring-layer');
+            if (!layer) return;
+            if (key === 'free') {
+                layer.classList.add('hidden');
+                layer.innerHTML = '';
+                return;
+            }
+            layer.classList.remove('hidden');
+
+            const templates = {
+                lion: `
+                    <circle class="paintable cursor-pointer" cx="100" cy="100" r="78" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="100" r="52" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="62" cy="54" r="14" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="138" cy="54" r="14" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="82" cy="92" r="8" fill="#111827"/>
+                    <circle cx="118" cy="92" r="8" fill="#111827"/>
+                    <polygon class="paintable cursor-pointer" points="100,112 90,102 110,102" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <path d="M84 122 Q100 134 116 122" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>`,
+                dog: `
+                    <!-- Sarkık Köpek Kulakları -->
+                    <ellipse class="paintable cursor-pointer" cx="44" cy="108" rx="22" ry="44" transform="rotate(14 44 108)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="156" cy="108" rx="22" ry="44" transform="rotate(-14 156 108)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="100" r="56" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="122" rx="28" ry="22" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="78" cy="88" r="8" fill="#111827"/>
+                    <circle cx="122" cy="88" r="8" fill="#111827"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="112" rx="12" ry="9" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <path class="paintable cursor-pointer" d="M92 128 Q100 146 108 128 Z" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                bear: `
+                    <!-- Ayı -->
+                    <circle class="paintable cursor-pointer" cx="56" cy="56" r="24" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="56" cy="56" r="12" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="144" cy="56" r="24" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="144" cy="56" r="12" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="108" r="62" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="126" rx="26" ry="18" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="78" cy="96" r="8" fill="#111827"/>
+                    <circle cx="122" cy="96" r="8" fill="#111827"/>
+                    <ellipse cx="100" cy="118" rx="10" ry="7" fill="#111827"/>`,
+                panda: `
+                    <!-- Panda -->
+                    <circle class="paintable cursor-pointer" cx="58" cy="56" r="24" fill="#111827" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="142" cy="56" r="24" fill="#111827" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="108" r="62" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="74" cy="102" rx="18" ry="22" transform="rotate(20 74 102)" fill="#111827" stroke="#111827" stroke-width="3"/>
+                    <ellipse class="paintable cursor-pointer" cx="126" cy="102" rx="18" ry="22" transform="rotate(-20 126 102)" fill="#111827" stroke="#111827" stroke-width="3"/>
+                    <circle cx="76" cy="98" r="6" fill="#ffffff"/>
+                    <circle cx="124" cy="98" r="6" fill="#ffffff"/>
+                    <ellipse cx="100" cy="124" rx="10" ry="7" fill="#111827"/>
+                    <path d="M86 138 Q100 148 114 138" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>`,
+                frog: `
+                    <!-- Kurbağa -->
+                    <circle class="paintable cursor-pointer" cx="62" cy="58" r="26" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="138" cy="58" r="26" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="116" rx="70" ry="50" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="62" cy="58" r="14" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="138" cy="58" r="14" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle cx="62" cy="58" r="7" fill="#111827"/>
+                    <circle cx="138" cy="58" r="7" fill="#111827"/>
+                    <circle class="paintable cursor-pointer" cx="62" cy="120" r="10" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="138" cy="120" r="10" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <path d="M68 134 Q100 156 132 134" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round"/>`,
+                fox: `
+                    <!-- Tilki -->
+                    <polygon class="paintable cursor-pointer" points="48,96 42,28 96,68" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <polygon class="paintable cursor-pointer" points="152,96 158,28 104,68" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <polygon class="paintable cursor-pointer" points="32,110 100,168 168,110 100,58" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <path class="paintable cursor-pointer" d="M32 110 Q74 114 100 168 Q126 114 168 110 L100 168 Z" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="76" cy="100" r="7" fill="#111827"/>
+                    <circle cx="124" cy="100" r="7" fill="#111827"/>
+                    <circle cx="100" cy="162" r="10" fill="#111827"/>`,
+                owl: `
+                    <!-- Baykuş -->
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="112" rx="58" ry="68" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <polygon class="paintable cursor-pointer" points="58,64 46,34 82,52" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <polygon class="paintable cursor-pointer" points="142,64 154,34 118,52" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <ellipse class="paintable cursor-pointer" cx="50" cy="126" rx="18" ry="38" transform="rotate(-10 50 126)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="150" cy="126" rx="18" ry="38" transform="rotate(10 150 126)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="76" cy="88" r="22" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="124" cy="88" r="22" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="76" cy="88" r="9" fill="#111827"/>
+                    <circle cx="124" cy="88" r="9" fill="#111827"/>
+                    <polygon class="paintable cursor-pointer" points="100,118 90,102 110,102" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                turtle: `
+                    <!-- Kaplumbağa -->
+                    <ellipse class="paintable cursor-pointer" cx="58" cy="148" rx="18" ry="12" transform="rotate(-25 58 148)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="142" cy="148" rx="18" ry="12" transform="rotate(25 142 148)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="164" cy="112" rx="22" ry="18" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle cx="170" cy="108" r="4" fill="#111827"/>
+                    <path class="paintable cursor-pointer" d="M36 132 A64 60 0 0 1 164 132 Z" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <polygon class="paintable cursor-pointer" points="78,94 122,94 134,118 66,118" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <rect class="paintable cursor-pointer" x="32" y="132" width="136" height="14" rx="7" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                bird: `
+                    <!-- Kuş -->
+                    <polygon class="paintable cursor-pointer" points="48,118 18,98 28,136" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <ellipse class="paintable cursor-pointer" cx="96" cy="116" rx="54" ry="40" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="136" cy="78" r="30" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <polygon class="paintable cursor-pointer" points="164,78 190,86 164,96" fill="#ffffff" stroke="#111827" stroke-width="4" stroke-linejoin="round"/>
+                    <circle cx="144" cy="72" r="5" fill="#111827"/>
+                    <ellipse class="paintable cursor-pointer" cx="88" cy="116" rx="28" ry="18" transform="rotate(-10 88 116)" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                duck: `
+                    <!-- Ördek -->
+                    <ellipse class="paintable cursor-pointer" cx="92" cy="132" rx="60" ry="38" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="128" cy="74" r="32" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M156 70 Q192 72 190 88 Q170 96 156 88 Z" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="134" cy="68" r="6" fill="#111827"/>
+                    <ellipse class="paintable cursor-pointer" cx="82" cy="132" rx="28" ry="16" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                rabbit: `
+                    <ellipse class="paintable cursor-pointer" cx="72" cy="52" rx="18" ry="44" transform="rotate(-10 72 52)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="72" cy="54" rx="8" ry="28" transform="rotate(-10 72 54)" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <ellipse class="paintable cursor-pointer" cx="128" cy="52" rx="18" ry="44" transform="rotate(10 128 52)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="128" cy="54" rx="8" ry="28" transform="rotate(10 128 54)" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="126" r="54" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle cx="80" cy="116" r="7" fill="#111827"/>
+                    <circle cx="120" cy="116" r="7" fill="#111827"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="134" rx="10" ry="7" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <rect class="paintable cursor-pointer" x="92" y="144" width="8" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <rect class="paintable cursor-pointer" x="100" y="144" width="8" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="3"/>`,
+                cat: `
+                    <polygon class="paintable cursor-pointer" points="48,92 56,34 94,68" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <polygon class="paintable cursor-pointer" points="152,92 144,34 106,68" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="116" r="58" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle cx="78" cy="108" r="8" fill="#111827"/>
+                    <circle cx="122" cy="108" r="8" fill="#111827"/>
+                    <polygon class="paintable cursor-pointer" points="100,126 92,118 108,118" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <line x1="36" y1="118" x2="70" y2="122" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="36" y1="134" x2="70" y2="130" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="164" y1="118" x2="130" y2="122" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="164" y1="134" x2="130" y2="130" stroke="#111827" stroke-width="4" stroke-linecap="round"/>`,
+                monkey: `
+                    <circle class="paintable cursor-pointer" cx="38" cy="100" r="24" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="38" cy="100" r="12" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="162" cy="100" r="24" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="162" cy="100" r="12" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="104" r="58" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="122" rx="40" ry="26" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="80" cy="92" r="18" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="120" cy="92" r="18" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="80" cy="92" r="7" fill="#111827"/>
+                    <circle cx="120" cy="92" r="7" fill="#111827"/>
+                    <path d="M82 126 Q100 142 118 126" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>`,
+                fish: `
+                    <polygon class="paintable cursor-pointer" points="145,100 190,62 190,138" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <ellipse class="paintable cursor-pointer" cx="92" cy="100" rx="60" ry="42" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <polygon class="paintable cursor-pointer" points="78,60 112,42 112,62" fill="#ffffff" stroke="#111827" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon class="paintable cursor-pointer" points="78,140 112,158 112,138" fill="#ffffff" stroke="#111827" stroke-width="4" stroke-linejoin="round"/>
+                    <circle class="paintable cursor-pointer" cx="56" cy="92" r="9" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle cx="54" cy="92" r="4" fill="#111827"/>
+                    <path d="M90 62 Q108 100 90 138" fill="none" stroke="#111827" stroke-width="4"/>`,
+                butterfly: `
+                    <ellipse class="paintable cursor-pointer" cx="62" cy="76" rx="44" ry="34" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="138" cy="76" rx="44" ry="34" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="54" cy="72" r="14" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="146" cy="72" r="14" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="66" cy="132" rx="34" ry="26" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="134" cy="132" rx="34" ry="26" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="88" y="54" width="24" height="100" rx="12" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="44" r="16" fill="#ffffff" stroke="#111827" stroke-width="5"/>`,
+                ladybug: `
+                    <circle class="paintable cursor-pointer" cx="100" cy="112" r="56" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <line x1="100" y1="56" x2="100" y2="168" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="48" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="72" cy="96" r="12" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="76" cy="134" r="10" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="128" cy="96" r="12" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="124" cy="134" r="10" fill="#ffffff" stroke="#111827" stroke-width="4"/>`,
+                flower: `
+                    <rect class="paintable cursor-pointer" x="90" y="114" width="20" height="72" rx="8" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="62" cy="148" rx="26" ry="13" transform="rotate(-25 62 148)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="138" cy="148" rx="26" ry="13" transform="rotate(25 138 148)" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="46" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="134" cy="76" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="66" cy="76" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="80" cy="112" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="120" cy="112" r="22" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="80" r="24" fill="#ffffff" stroke="#111827" stroke-width="5"/>`,
+                tulip: `
+                    <rect class="paintable cursor-pointer" x="92" y="110" width="16" height="76" rx="6" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M100 180 Q46 168 48 118 Q84 128 100 180 Z" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M100 180 Q154 168 152 118 Q116 128 100 180 Z" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M62 48 Q56 122 100 122 Q144 122 138 48 L118 72 L100 40 L82 72 Z" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>`,
+                sunflower: `
+                    <!-- Ayçiçeği -->
+                    <rect class="paintable cursor-pointer" x="92" y="118" width="16" height="68" rx="6" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="30" rx="12" ry="22" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="100" cy="126" rx="12" ry="22" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="52" cy="78" rx="22" ry="12" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="148" cy="78" rx="22" ry="12" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="66" cy="44" rx="18" ry="11" transform="rotate(45 66 44)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="134" cy="44" rx="18" ry="11" transform="rotate(-45 134 44)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="66" cy="112" rx="18" ry="11" transform="rotate(-45 66 112)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="134" cy="112" rx="18" ry="11" transform="rotate(45 134 112)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="78" r="34" fill="#ffffff" stroke="#111827" stroke-width="5"/>`,
+                rose: `
+                    <!-- Gül -->
+                    <rect class="paintable cursor-pointer" x="92" y="114" width="16" height="72" rx="6" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <ellipse class="paintable cursor-pointer" cx="66" cy="148" rx="24" ry="12" transform="rotate(-25 66 148)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <ellipse class="paintable cursor-pointer" cx="134" cy="142" rx="24" ry="12" transform="rotate(25 134 142)" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="74" r="46" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M100 42 C122 42 132 62 124 80 C114 98 84 98 76 76 C70 58 88 50 100 58 C110 64 108 78 96 76" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round"/>`,
+                tree: `
+                    <rect class="paintable cursor-pointer" x="80" y="118" width="40" height="68" rx="8" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="64" r="38" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="62" cy="96" r="34" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="138" cy="96" r="34" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <circle class="paintable cursor-pointer" cx="100" cy="100" r="36" fill="#ffffff" stroke="#111827" stroke-width="5"/>`,
+                cactus: `
+                    <rect class="paintable cursor-pointer" x="62" y="142" width="76" height="44" rx="8" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="82" y="34" width="36" height="108" rx="18" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="48" y="72" width="34" height="22" rx="11" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="48" y="52" width="22" height="42" rx="11" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="118" y="88" width="34" height="22" rx="11" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <rect class="paintable cursor-pointer" x="130" y="64" width="22" height="46" rx="11" fill="#ffffff" stroke="#111827" stroke-width="5"/>`,
+                leaf: `
+                    <!-- Yaprak -->
+                    <path class="paintable cursor-pointer" d="M100 22 C164 56 164 142 100 172 C36 142 36 56 100 22 Z" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <line x1="100" y1="34" x2="100" y2="188" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="100" y1="78" x2="132" y2="62" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="100" y1="78" x2="68" y2="62" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="100" y1="112" x2="136" y2="96" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="100" y1="112" x2="64" y2="96" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="100" y1="142" x2="124" y2="130" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="100" y1="142" x2="76" y2="130" stroke="#111827" stroke-width="4" stroke-linecap="round"/>`,
+                mushroom: `
+                    <rect class="paintable cursor-pointer" x="78" y="106" width="44" height="72" rx="16" fill="#ffffff" stroke="#111827" stroke-width="5"/>
+                    <path class="paintable cursor-pointer" d="M30 112 Q30 34 100 34 Q170 34 170 112 Z" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+                    <circle class="paintable cursor-pointer" cx="72" cy="78" r="13" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="128" cy="82" r="12" fill="#ffffff" stroke="#111827" stroke-width="4"/>
+                    <circle class="paintable cursor-pointer" cx="102" cy="58" r="10" fill="#ffffff" stroke="#111827" stroke-width="4"/>`
+            };
+
+            const svgBody = templates[key] || templates.bear;
+            layer.innerHTML = `<svg viewBox="0 0 200 200" class="w-full h-full max-w-md max-h-md">${svgBody}</svg>`;
+            layer.querySelectorAll('.paintable').forEach(el => {
+                el.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    el.setAttribute('fill', drawColor);
+                    playPopSound();
+                });
+            });
+        }
+
+        /* ==========================================
+           OYUN 8: YILDIZ YAKALA (TOP & BLOK PATLATMA - 3 SEVİYE)
+        ========================================== */
+        let starScore = 0;
+        let starLevel = 1;
+        let starRaf = null;
+        let starBricks = [];
+        let starDrops = [];
+        let starPaused = false;
+        let starTransitionTimer = null;
+        let starPaddle = { x: 0, w: 96, h: 16 };
+        let starBall = { x: 0, y: 0, dx: 3.4, dy: -3.8, r: 10, fire: false, fireTimer: 0 };
+
+        function setupStarLevel(lvl) {
+            starLevel = lvl;
+            const lvlBadge = document.getElementById('star-level-badge');
+            if (lvlBadge) lvlBadge.textContent = `Seviye ${starLevel}/3`;
+            const badge = document.getElementById('fireball-badge');
+            if (badge) badge.classList.add('hidden');
+            const banner = document.getElementById('star-level-banner');
+            if (banner) banner.classList.add('hidden');
+
+            const c = document.getElementById('star-canvas');
+            const area = document.getElementById('star-area');
+            if (!c || !area) return;
+            c.width = area.clientWidth || 360;
+            c.height = area.clientHeight || 480;
+
+            starPaddle.w = Math.max(84, c.width * (0.26 - (lvl - 1) * 0.02));
+            starPaddle.x = (c.width - starPaddle.w) / 2;
+            const speedMult = 1 + (lvl - 1) * 0.16;
+            starBall = { x: c.width / 2, y: c.height - 60, dx: 3.3 * speedMult, dy: -3.7 * speedMult, r: 10, fire: false, fireTimer: 0 };
+            starDrops = [];
+            starBricks = [];
+
+            const cols = 6;
+            const rows = 3 + lvl; // Seviye 1: 4 satır, Seviye 2: 5 satır, Seviye 3: 6 satır
+            const pad = 8, offsetTop = 22, offsetLeft = 12;
+            const bw = (c.width - offsetLeft * 2 - pad * (cols - 1)) / cols;
+            const bh = 22;
+            const colors = ['#f472b6', '#60a5fa', '#fbbf24', '#4ade80', '#c084fc', '#fb923c'];
+            for (let r = 0; r < rows; r++) {
+                for (let col = 0; col < cols; col++) {
+                    if (lvl === 2 && (r + col) % 4 === 0) continue;
+                    starBricks.push({
+                        x: offsetLeft + col * (bw + pad),
+                        y: offsetTop + r * (bh + pad),
+                        w: bw, h: bh,
+                        color: colors[r % colors.length],
+                        alive: true
+                    });
+                }
+            }
+            c.onpointermove = (e) => {
+                const rect = c.getBoundingClientRect();
+                starPaddle.x = Math.max(0, Math.min(c.width - starPaddle.w, (e.clientX - rect.left) - starPaddle.w / 2));
+            };
+            starPaused = false;
+        }
+
+        function startStarGame() {
+            stopStarGame();
+            starScore = 0;
+            const sc = document.getElementById('star-score');
+            if (sc) sc.textContent = '0';
+            const bg = document.getElementById('star-bg-photo');
+            if (bg && elaPhotos.length > 0) {
+                bg.src = elaPhotos[0];
+                bg.classList.remove('hidden');
+            }
+            setupStarLevel(1);
+            starLoop();
+        }
+        function stopStarGame() {
+            if (starRaf) { cancelAnimationFrame(starRaf); starRaf = null; }
+            if (starInterval) { clearInterval(starInterval); starInterval = null; }
+            if (starTransitionTimer) { clearTimeout(starTransitionTimer); starTransitionTimer = null; }
+        }
+        function starLoop() {
+            const c = document.getElementById('star-canvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+
+            // Blokları çiz
+            starBricks.forEach(b => {
+                if (!b.alive) return;
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+                ctx.fill();
+            });
+
+            // Platformu çiz
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(starPaddle.x, c.height - 28, starPaddle.w, starPaddle.h, 10);
+            ctx.fill();
+
+            // Topu çiz
+            ctx.fillStyle = starBall.fire ? '#f97316' : '#fde047';
+            ctx.beginPath();
+            ctx.arc(starBall.x, starBall.y, starBall.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (!starPaused) {
+                // Top hareketi
+                starBall.x += starBall.dx;
+                starBall.y += starBall.dy;
+                if (starBall.x < starBall.r || starBall.x > c.width - starBall.r) starBall.dx *= -1;
+                if (starBall.y < starBall.r) starBall.dy *= -1;
+
+                // Platform çarpışması
+                if (starBall.y > c.height - 38 && starBall.y < c.height - 16 &&
+                    starBall.x > starPaddle.x - 6 && starBall.x < starPaddle.x + starPaddle.w + 6) {
+                    starBall.dy = -Math.abs(starBall.dy);
+                    playFlipSound();
+                }
+                // Top aşağı düşerse geri başlat
+                if (starBall.y > c.height + 20) {
+                    starBall.x = c.width / 2;
+                    starBall.y = c.height - 60;
+                    starBall.dy = -Math.abs(starBall.dy);
+                }
+
+                // Blok çarpışması
+                starBricks.forEach(b => {
+                    if (!b.alive) return;
+                    if (starBall.x > b.x && starBall.x < b.x + b.w && starBall.y > b.y && starBall.y < b.y + b.h) {
+                        b.alive = false;
+                        if (!starBall.fire) starBall.dy *= -1;
+                        starScore += 10;
+                        const sc = document.getElementById('star-score');
+                        if (sc) sc.textContent = starScore;
+                        playPopSound();
+                        if (Math.random() < 0.4) {
+                            const dropSrc = elaPhotos.length > 0 ? elaPhotos[Math.floor(Math.random() * elaPhotos.length)] : avatarPhoto;
+                            const imgObj = dropSrc ? new Image() : null;
+                            if (imgObj) imgObj.src = dropSrc;
+                            starDrops.push({ x: b.x + b.w / 2, y: b.y + b.h, imgObj });
+                        }
+                    }
+                });
+
+                // Düşen Ela Buse fotoğraf bonusları
+                for (let i = starDrops.length - 1; i >= 0; i--) {
+                    const d = starDrops[i];
+                    d.y += 3.2;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, 18, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.clip();
+                    if (d.imgObj && d.imgObj.complete && d.imgObj.naturalWidth > 0) {
+                        ctx.drawImage(d.imgObj, d.x - 18, d.y - 18, 36, 36);
+                    } else {
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fillRect(d.x - 18, d.y - 18, 36, 36);
+                        ctx.font = '22px serif';
+                        ctx.fillText(avatarEmoji || '🌟', d.x - 13, d.y + 8);
+                    }
+                    ctx.restore();
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, 18, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    if (d.y > c.height - 34 && d.y < c.height && d.x > starPaddle.x - 18 && d.x < starPaddle.x + starPaddle.w + 18) {
+                        starBall.fire = true;
+                        starBall.fireTimer = 260;
+                        const badge = document.getElementById('fireball-badge');
+                        if (badge) badge.classList.remove('hidden');
+                        playTone(720, 0.25, 'triangle', 0.2);
+                        starDrops.splice(i, 1);
+                        continue;
+                    }
+                    if (d.y > c.height + 30) starDrops.splice(i, 1);
+                }
+
+                if (starBall.fire) {
+                    starBall.fireTimer--;
+                    if (starBall.fireTimer <= 0) {
+                        starBall.fire = false;
+                        const badge = document.getElementById('fireball-badge');
+                        if (badge) badge.classList.add('hidden');
+                    }
+                }
+
+                // Seviye tamamlandı mı?
+                if (starBricks.every(b => !b.alive)) {
+                    starPaused = true;
+                    const banner = document.getElementById('star-level-banner');
+                    const text = document.getElementById('star-level-text');
+                    playTone(820, 0.35, 'triangle', 0.25);
+                    if (starLevel < 3) {
+                        if (text) text.textContent = `Harika Ela Buse! Seviye ${starLevel + 1} Başlıyor 🎉`;
+                        if (banner) banner.classList.remove('hidden');
+                        starTransitionTimer = setTimeout(() => { if (document.getElementById('star-game').classList.contains('active')) setupStarLevel(starLevel + 1); }, 1600);
+                    } else {
+                        if (text) text.textContent = 'Tebrikler! 3 Seviyeyi de Kazandın! 🏆';
+                        if (banner) banner.classList.remove('hidden');
+                        starTransitionTimer = setTimeout(() => { if (document.getElementById('star-game').classList.contains('active')) setupStarLevel(1); }, 2500);
+                    }
+                }
+            }
+            starRaf = requestAnimationFrame(starLoop);
+        }
+
+        /* ==========================================
+           GALERİ & AVATAR YÖNETİMİ
+        ========================================== */
+        let elaPhotos = [];
+        try {
+            elaPhotos = JSON.parse(localStorage.getItem('elaPhotos') || '[]');
+        } catch (e) {
+            elaPhotos = [];
+        }
+
+        function saveGallery() {
+            try {
+                localStorage.setItem('elaPhotos', JSON.stringify(elaPhotos));
+            } catch (e) { showToast('Galeri depolama sınırına ulaştı. Birkaç fotoğraf silelim.'); }
+            updateGalleryCount();
+            renderGalleryGrid();
+        }
+
+        function updateGalleryCount() {
+            const badge = document.getElementById('gallery-count-badge');
+            if (badge) badge.textContent = elaPhotos.length;
+        }
+
+        function openGalleryModal() {
+            const m = document.getElementById('gallery-modal');
+            if (m) {
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                renderGalleryGrid();
+            }
+        }
+
+        function closeGalleryModal() {
+            const m = document.getElementById('gallery-modal');
+            if (m) {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            }
+        }
+
+        function renderGalleryGrid() {
+            const grid = document.getElementById('gallery-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            if (elaPhotos.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center text-gray-400 py-8">Henüz fotoğraf eklenmedi.</div>';
+                return;
+            }
+            elaPhotos.forEach((src, i) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'relative aspect-square rounded-2xl overflow-hidden border-2 border-pink-200 shadow';
+                wrap.innerHTML = `<img src="${src}" class="w-full h-full object-cover">
+                    <button onclick="setAvatarFromGallery(${i})" class="absolute left-1 bottom-1 bg-purple-600 text-white rounded-full px-2 py-1 text-[10px] font-bold">Avatar yap</button>
+                    <button onclick="removeGalleryPhoto(${i})" class="absolute top-1 right-1 bg-rose-500 text-white rounded-full w-6 h-6 text-xs font-bold">✕</button>`;
+                grid.appendChild(wrap);
+            });
+        }
+
+        function setAvatarFromGallery(idx) {
+            if (!elaPhotos[idx]) return;
+            avatarPhoto = elaPhotos[idx]; savedAvatarPhoto = avatarPhoto;
+            try { localStorage.setItem('elaAvatar', avatarPhoto); } catch (e) { showToast('Fotoğraf karakter olarak kaydedilemedi.'); }
+            updateAvatarDisplay(); closeGalleryModal(); showToast('Fotoğrafın karakterin oldu!');
+        }
+        function removeGalleryPhoto(idx) {
+            elaPhotos.splice(idx, 1);
+            saveGallery();
+        }
+
+        document.getElementById('gallery-input').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            for (const file of files.slice(0, Math.max(0, 20 - elaPhotos.length))) {
+                try { elaPhotos.push(await compressImageFile(file, 900, .76)); }
+                catch (err) { showToast(err.message || 'Bir fotoğraf eklenemedi.'); }
+            }
+            saveGallery(); e.target.value = '';
+            if (elaPhotos.length >= 20) showToast('Galeri en fazla 20 fotoğraf saklar.');
+        });
+
+        /* ==========================================
+           OYUN 6: ARABA SÜRME
+        ========================================== */
+        let carLane = 1;
+        let carScore = 0;
+        let carMoveLoop = null;
+        let carItems = [];
+        function updateCarPosition() {
+            const car = document.getElementById('player-car');
+            if (!car) return;
+            car.style.left = [18, 50, 82][carLane] + '%';
+        }
+        function moveCar(dir) {
+            initAudio();
+            const next = Math.max(0, Math.min(2, carLane + dir));
+            if (next !== carLane) { carLane = next; playFlipSound(); updateCarPosition(); }
+        }
+        function startCarGame() {
+            carScore = 0;
+            carLane = 1;
+            carItems = [];
+            const sc = document.getElementById('car-score');
+            if (sc) sc.textContent = '0';
+            const itemsEl = document.getElementById('car-items');
+            if (itemsEl) itemsEl.innerHTML = '';
+            updateCarPosition();
+            stopCarGame();
+            carInterval = setInterval(spawnCarItem, 1150);
+            carMoveLoop = setInterval(updateCarItems, 30);
+        }
+        function stopCarGame() {
+            if (carInterval) { clearInterval(carInterval); carInterval = null; }
+            if (carMoveLoop) { clearInterval(carMoveLoop); carMoveLoop = null; }
+        }
+        function spawnCarItem() {
+            const itemsEl = document.getElementById('car-items');
+            if (!itemsEl) return;
+            const lane = Math.floor(Math.random() * 3);
+            const el = document.createElement('div');
+            const isStar = Math.random() < 0.72;
+            el.textContent = isStar ? ['⭐', '💖', '🎁'][Math.floor(Math.random() * 3)] : '🪨';
+            el.className = 'absolute -translate-x-1/2 text-4xl drop-shadow';
+            el.style.left = [18, 50, 82][lane] + '%';
+            el.style.top = '-50px';
+            itemsEl.appendChild(el);
+            carItems.push({ el, lane, y: -50, isStar });
+        }
+        function updateCarItems() {
+            const road = document.getElementById('car-road');
+            const sc = document.getElementById('car-score');
+            if (!road) return;
+            const roadH = road.clientHeight;
+            for (let i = carItems.length - 1; i >= 0; i--) {
+                const it = carItems[i];
+                it.y += 4.6;
+                it.el.style.top = it.y + 'px';
+                if (it.lane === carLane && it.y > roadH - 125 && it.y < roadH - 25) {
+                    if (it.isStar) { carScore++; if (sc) sc.textContent = carScore; playPopSound(); }
+                    else { playFlipSound(); }
+                    it.el.remove();
+                    carItems.splice(i, 1);
+                    continue;
+                }
+                if (it.y > roadH + 60) { it.el.remove(); carItems.splice(i, 1); }
+            }
+        }
+
+        /* ==========================================
+           OYUN 7: SÜRPRİZ YUMURTA
+        ========================================== */
+        let eggTaps = 0;
+        function tapEgg() {
+            eggTaps++;
+            const egg = document.getElementById('egg-emoji');
+            const sur = document.getElementById('egg-surprise');
+            const img = document.getElementById('egg-surprise-img');
+            if (eggTaps < 3) {
+                playFlipSound();
+                egg.classList.remove('egg-shake');
+                void egg.offsetWidth;
+                egg.classList.add('egg-shake');
+            } else {
+                playTone(660, 0.35, 'triangle', 0.25);
+                egg.classList.add('hidden');
+                if (img) {
+                    const photo = elaPhotos.length > 0 ? elaPhotos[Math.floor(Math.random() * elaPhotos.length)] : avatarPhoto;
+                    if (photo) { img.src = photo; img.style.display = 'block'; }
+                    else { img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" rx="36" fill="#fff1f7"/><text x="150" y="205" text-anchor="middle" font-size="150">${avatarEmoji}</text></svg>`); img.style.display = 'block'; }
+                }
+                sur.classList.remove('hidden');
+                sur.classList.add('flex');
+            }
+        }
+        function resetEgg() {
+            eggTaps = 0;
+            const egg = document.getElementById('egg-emoji');
+            const sur = document.getElementById('egg-surprise');
+            if (egg) egg.classList.remove('hidden');
+            if (sur) { sur.classList.add('hidden'); sur.classList.remove('flex'); }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const active = document.querySelector('.screen.active');
+            if (!active) return;
+            if (active.id === 'car-game' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); moveCar(e.key === 'ArrowLeft' ? -1 : 1); }
+            if (active.id === 'star-game' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                e.preventDefault(); const c = document.getElementById('star-canvas'); if (c) starPaddle.x = Math.max(0, Math.min(c.width - starPaddle.w, starPaddle.x + (e.key === 'ArrowLeft' ? -28 : 28)));
+            }
+        });
+
+        // Yeni mini oyunlar: kısa turlar, büyük dokunma alanları ve cezasız tekrar.
+        const colorRounds = [
+          {name:'KIRMIZI',emoji:'❤️',color:'#ef4444'}, {name:'MAVİ',emoji:'💙',color:'#3b82f6'},
+          {name:'SARI',emoji:'💛',color:'#eab308'}, {name:'YEŞİL',emoji:'💚',color:'#22c55e'},
+          {name:'MOR',emoji:'💜',color:'#a855f7'}, {name:'TURUNCU',emoji:'🧡',color:'#f97316'}
+        ];
+        let colorTarget=null, colorPoints=0, shapeTarget=null, shapePoints=0, animalTarget=null, animalPoints=0, collectPoints=0;
+        function shuffleItems(a){ return [...a].sort(()=>Math.random()-.5); }
+        function initColorGame(){ colorPoints=0; document.getElementById('color-score').textContent='0'; nextColorRound(); }
+        function nextColorRound(){
+          colorTarget=colorRounds[Math.floor(Math.random()*colorRounds.length)];
+          document.getElementById('color-prompt').textContent=colorTarget.name+' '+colorTarget.emoji;
+          const opts=shuffleItems([colorTarget,...shuffleItems(colorRounds.filter(x=>x!==colorTarget)).slice(0,3)]);
+          document.getElementById('color-options').innerHTML=opts.map(x=>`<button onclick="chooseColor('${x.name}')" class="bubbly-btn rounded-3xl border-4 border-white min-h-28 sm:min-h-36 text-6xl shadow-lg" style="background:${x.color}">${x.emoji}</button>`).join('');
+        }
+        function chooseColor(name){ const f=document.getElementById('color-feedback'); if(name===colorTarget.name){colorPoints++;document.getElementById('color-score').textContent=colorPoints;f.textContent='Harikasın! 🎉';playTone(720,.16);speak('Aferin!');setTimeout(nextColorRound,650);}else{f.textContent='Bir daha deneyelim! 💕';playTone(260,.12);} }
+
+        const shapeItems=[{name:'daire',emoji:'🔵'},{name:'kare',emoji:'🟩'},{name:'üçgen',emoji:'🔺'},{name:'yıldız',emoji:'⭐'},{name:'kalp',emoji:'❤️'},{name:'elmas',emoji:'🔷'}];
+        function initShapeGame(){shapePoints=0;document.getElementById('shape-score').textContent='0';nextShapeRound();}
+        function nextShapeRound(){shapeTarget=shapeItems[Math.floor(Math.random()*shapeItems.length)];document.getElementById('shape-target').textContent=shapeTarget.emoji;
+          const opts=shuffleItems([shapeTarget,...shuffleItems(shapeItems.filter(x=>x!==shapeTarget)).slice(0,3)]);
+          document.getElementById('shape-options').innerHTML=opts.map(x=>`<button onclick="chooseShape('${x.name}')" class="bubbly-btn bg-white/90 rounded-3xl border-4 border-white min-h-28 sm:min-h-36 text-6xl">${x.emoji}</button>`).join('');}
+        function chooseShape(name){const f=document.getElementById('shape-feedback');if(name===shapeTarget.name){shapePoints++;document.getElementById('shape-score').textContent=shapePoints;f.textContent='Doğru şekil! 🌟';playTone(760,.16);setTimeout(nextShapeRound,650);}else{f.textContent='Tekrar bakalım, yapabilirsin! 😊';playTone(260,.12);}}
+
+        const animalItems=[{name:'inek',emoji:'🐮',sound:'Mööö! İnek möö der.'},{name:'kedi',emoji:'🐱',sound:'Miyav miyav! Kedi miyav der.'},{name:'köpek',emoji:'🐶',sound:'Hav hav! Köpek hav der.'},{name:'koyun',emoji:'🐑',sound:'Mee mee! Koyun mee der.'},{name:'ördek',emoji:'🦆',sound:'Vak vak! Ördek vak der.'},{name:'aslan',emoji:'🦁',sound:'Rooar! Aslan kükreder.'}];
+        function initAnimalGame(){animalPoints=0;document.getElementById('animal-score').textContent='0';nextAnimalRound();}
+        function nextAnimalRound(){animalTarget=animalItems[Math.floor(Math.random()*animalItems.length)];const opts=shuffleItems([animalTarget,...shuffleItems(animalItems.filter(x=>x!==animalTarget)).slice(0,3)]);
+          document.getElementById('animal-options').innerHTML=opts.map(x=>`<button onclick="chooseAnimal('${x.name}')" class="bubbly-btn bg-white/90 rounded-3xl border-4 border-white min-h-28 sm:min-h-36 text-6xl">${x.emoji}</button>`).join('');playAnimalSound();}
+        function playAnimalSound(){if(!animalTarget)return;speak(animalTarget.sound);}
+        function chooseAnimal(name){const f=document.getElementById('animal-feedback');if(name===animalTarget.name){animalPoints++;document.getElementById('animal-score').textContent=animalPoints;f.textContent='Bildin! Aferin! 🐾';playTone(780,.16);setTimeout(nextAnimalRound,950);}else{f.textContent='Bir daha dinleyelim mi? 🔊';playTone(250,.12);}}
+
+        function initCollectGame(){collectPoints=0;document.getElementById('collect-score').textContent='0';nextCollectRound();}
+        function nextCollectRound(){const winning=Math.floor(Math.random()*9);const board=Array.from({length:9},(_,i)=>i===winning?'🌟':['🎁','🌸','🦋','🍓','🌼','💎','🎈','🐰'][Math.floor(Math.random()*8)]);
+          document.getElementById('collect-board').innerHTML=board.map((v,i)=>`<button onclick="chooseCollect(${i},${winning})" class="bubbly-btn bg-white/85 rounded-3xl border-4 border-white min-h-24 sm:min-h-32 text-5xl sm:text-6xl">${v==='🌟'?'❔':'❔'}</button>`).join('');}
+        function chooseCollect(i,w){const buttons=document.querySelectorAll('#collect-board button');if(i===w){buttons[i].textContent='🌟';buttons[i].disabled=true;collectPoints++;document.getElementById('collect-score').textContent=collectPoints;document.getElementById('collect-feedback').textContent='Yıldızı buldun! ✨';playTone(820,.18);setTimeout(nextCollectRound,750);}else{buttons[i].textContent='🌸';buttons[i].disabled=true;document.getElementById('collect-feedback').textContent='Bir tane daha deneyelim! 💗';playTone(300,.1);}}
+
+        /* ==========================================
+           YENİ OYUN: SAYI AVCISI
+        ========================================== */
+        let numberTarget = null, numberPoints = 0;
+        const numberList = [1,2,3,4,5,6,7,8,9];
+        function initNumberGame(){
+            numberPoints = 0;
+            const sc = document.getElementById('number-score');
+            if (sc) sc.textContent = '0';
+            nextNumberRound();
+        }
+        function nextNumberRound(){
+            numberTarget = numberList[Math.floor(Math.random() * numberList.length)];
+            const prompt = document.getElementById('number-prompt');
+            if (prompt) prompt.textContent = numberTarget;
+            const others = shuffleItems(numberList.filter(n => n !== numberTarget)).slice(0, 3);
+            const opts = shuffleItems([numberTarget, ...others]);
+            const box = document.getElementById('number-options');
+            if (box) {
+                box.innerHTML = opts.map(n => 
+                    `<button onclick="chooseNumber(${n})" class="bubbly-btn rounded-3xl border-4 border-white min-h-24 sm:min-h-32 text-5xl sm:text-6xl font-bold shadow-lg text-white" style="background: hsl(${n * 35}, 70%, 55%)">${n}</button>`
+                ).join('');
+            }
+            const fb = document.getElementById('number-feedback');
+            if (fb) fb.textContent = 'Hangisi ' + numberTarget + '?';
+        }
+        function chooseNumber(n){
+            const f = document.getElementById('number-feedback');
+            if (n === numberTarget) {
+                numberPoints++;
+                const sc = document.getElementById('number-score');
+                if (sc) sc.textContent = numberPoints;
+                if (f) f.textContent = 'Harika! Doğru sayı 🎉';
+                playTone(720, 0.16);
+                speak('Aferin!');
+                setTimeout(nextNumberRound, 700);
+            } else {
+                if (f) f.textContent = 'Bir daha bakalım 💕';
+                playTone(260, 0.12);
+            }
+        }
+
+        /* ==========================================
+           YENİ OYUN: MÜZİK KUTUSU (PİYANO)
+        ========================================== */
+        const pianoNotes = [
+            { name: 'Do',  freq: 261.63, color: '#ef4444' },
+            { name: 'Re',  freq: 293.66, color: '#f97316' },
+            { name: 'Mi',  freq: 329.63, color: '#eab308' },
+            { name: 'Fa',  freq: 349.23, color: '#22c55e' },
+            { name: 'Sol', freq: 392.00, color: '#3b82f6' },
+            { name: 'La',  freq: 440.00, color: '#a855f7' },
+            { name: 'Si',  freq: 493.88, color: '#ec4899' },
+            { name: 'Do',  freq: 523.25, color: '#f43f5e' }
+        ];
+        let pianoDemoTimer = null;
+
+        function initPianoGame(){
+            clearPianoHighlight();
+            const container = document.getElementById('piano-keys');
+            if (!container) return;
+            container.innerHTML = '';
+            pianoNotes.forEach((note, idx) => {
+                const key = document.createElement('button');
+                key.className = 'piano-key flex-1 max-w-[70px] h-40 sm:h-52 rounded-b-2xl rounded-t-lg border-4 border-white shadow-lg flex flex-col items-center justify-end pb-3 text-white font-bold text-lg sm:text-xl active:brightness-110';
+                key.style.background = note.color;
+                key.style.boxShadow = '0 6px 0 rgba(0,0,0,0.15), 0 10px 20px rgba(0,0,0,0.12)';
+                key.innerHTML = `<span class="text-2xl sm:text-3xl mb-1">♪</span><span>${note.name}</span>`;
+                key.dataset.idx = idx;
+                key.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    playPianoNote(idx);
+                });
+                container.appendChild(key);
+            });
+        }
+        function playPianoNote(idx){
+            const note = pianoNotes[idx];
+            if (!note) return;
+            initAudio();
+            playTone(note.freq, 0.35, 'sine', 0.22);
+            // Kısa görsel feedback
+            const keys = document.querySelectorAll('#piano-keys .piano-key');
+            if (keys[idx]) {
+                keys[idx].classList.add('active-note');
+                keys[idx].style.transform = 'translateY(6px)';
+                setTimeout(() => {
+                    keys[idx].classList.remove('active-note');
+                    keys[idx].style.transform = '';
+                }, 180);
+            }
+            // Nadiren notayı söyle (çok sık olmasın)
+            if (Math.random() < 0.35) speak(note.name);
+        }
+        function clearPianoHighlight(){
+            if (pianoDemoTimer) { clearTimeout(pianoDemoTimer); pianoDemoTimer = null; }
+            document.querySelectorAll('#piano-keys .piano-key').forEach(k => {
+                k.classList.remove('active-note');
+                k.style.transform = '';
+            });
+        }
+        function playPianoDemo(){
+            clearPianoHighlight();
+            // Basit "Do Re Mi Fa Sol" melodi
+            const sequence = [0,1,2,3,4, 4,3,2,1,0];
+            let i = 0;
+            function nextNote(){
+                if (i >= sequence.length) return;
+                playPianoNote(sequence[i]);
+                i++;
+                pianoDemoTimer = setTimeout(nextNote, 380);
+            }
+            nextNote();
+            speak('Dinle ve çal!');
+        }
+
+        /* ==========================================
+           BAŞLANGIÇ
+        ========================================== */
+        window.onload = () => {
+            updateGalleryCount();
+            renderSvgTemplateButtons();
+            setupDrawEvents();
+            try {
+                avatarPhoto = localStorage.getItem('elaAvatar') || null;
+                avatarEmoji = localStorage.getItem('elaAvatarEmoji') || '👧';
+            } catch (e) { avatarPhoto = null; avatarEmoji = '👧'; }
+            savedAvatarPhoto = avatarPhoto; savedAvatarEmoji = avatarEmoji;
+            updateAvatarDisplay();
+        };
+    </script>
+</body>
+</html>
