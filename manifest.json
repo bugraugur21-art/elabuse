@@ -1,0 +1,26 @@
+{
+  "name": "Ela Buse'nin Oyun Dünyası",
+  "short_name": "Ela Buse",
+  "description": "Rengarenk, eğlenceli ve tamamen Ela Buse'ye özel oyun dünyası!",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbc2eb",
+  "theme_color": "#ec4899",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
